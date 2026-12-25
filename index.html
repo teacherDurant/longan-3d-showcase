@@ -1,0 +1,193 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>龍安國小 3D 校園</title>
+
+<script type="module"
+src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js">
+</script>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #0f172a;
+    color: white;
+    font-family: "Microsoft JhengHei", sans-serif;
+}
+
+header {
+    padding: 20px;
+    text-align: center;
+}
+
+header h1 {
+    font-size: 23px;
+    margin: 8px 0;
+}
+
+header p {
+    color: #94a3b8;
+    font-size: 12px;
+    letter-spacing: 3px;
+}
+
+model-viewer {
+    display: block;
+    width: 100%;
+    height: 65vh;
+    background: #1e293b;
+    --poster-color: transparent;
+}
+
+.controls {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 16px;
+}
+
+button {
+    padding: 12px 18px;
+    border: 1px solid #475569;
+    border-radius: 10px;
+    background: #1e293b;
+    color: white;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+button.active {
+    background: #2563eb;
+    border-color: #60a5fa;
+}
+
+.info {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    padding: 12px;
+    text-align: center;
+}
+
+.info strong {
+    display: block;
+    font-size: 23px;
+    color: #93c5fd;
+}
+
+.info span {
+    font-size: 12px;
+    color: #94a3b8;
+}
+
+footer {
+    text-align: center;
+    font-size: 12px;
+    color: #94a3b8;
+    padding: 20px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <p>LONGAN 3D CAMPUS</p>
+    <h1>龍安國小・電腦教室</h1>
+    <small>3D 數位校園建置計畫</small>
+</header>
+
+<model-viewer
+    id="viewer"
+    src="./computer-room-v3.glb"
+    alt="龍安國小電腦教室3D模型"
+    camera-controls
+    auto-rotate
+    auto-rotate-delay="2000"
+    rotation-per-second="15deg"
+    shadow-intensity="1"
+    exposure="1.2"
+    camera-orbit="45deg 60deg auto"
+    touch-action="none"
+    loading="eager"
+    interaction-prompt="auto">
+</model-viewer>
+
+<div class="controls">
+    <button id="openBtn" class="active"
+        onclick="changeModel(false)">
+        透視格局
+    </button>
+
+    <button id="fullBtn"
+        onclick="changeModel(true)">
+        完整建築
+    </button>
+
+    <button onclick="resetCamera()">
+        重置視角
+    </button>
+
+    <button onclick="toggleRotation()">
+        自動旋轉
+    </button>
+</div>
+
+<div class="info">
+    <div>
+        <strong>29</strong>
+        <span>學生電腦</span>
+    </div>
+    <div>
+        <strong>80.58</strong>
+        <span>平方公尺</span>
+    </div>
+    <div>
+        <strong>360°</strong>
+        <span>自由觀看</span>
+    </div>
+</div>
+
+<footer>
+    單指旋轉｜雙指縮放｜雙指平移
+    <br><br>
+    龍安國小 3D Campus Project
+</footer>
+
+<script>
+const viewer = document.getElementById("viewer");
+
+function changeModel(full) {
+    viewer.src = full
+        ? "./computer-room-v3-full.glb"
+        : "./computer-room-v3.glb";
+
+    document.getElementById("openBtn")
+        .classList.toggle("active", !full);
+
+    document.getElementById("fullBtn")
+        .classList.toggle("active", full);
+}
+
+function resetCamera() {
+    viewer.cameraOrbit = "45deg 60deg auto";
+    viewer.cameraTarget = "auto auto auto";
+    viewer.fieldOfView = "auto";
+    viewer.jumpCameraToGoal();
+}
+
+function toggleRotation() {
+    viewer.autoRotate = !viewer.autoRotate;
+}
+</script>
+
+</body>
+</html>
