@@ -3,65 +3,97 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>龍安國小 3D 校園</title>
+<meta name="viewport"
+content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 
-<script type="module"
-src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js">
-</script>
+<title>龍安國小｜3D 數位校園</title>
+<link rel="icon" href="./longan-logo.png">
 
 <style>
 * {
     box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+    color-scheme: dark;
 }
 
 body {
     margin: 0;
-    background: #0f172a;
+    overflow: hidden;
+    background: #0b1220;
     color: white;
     font-family: "Microsoft JhengHei", sans-serif;
+    touch-action: none;
 }
 
-header {
-    padding: 20px;
-    text-align: center;
+#viewport {
+    position: fixed;
+    inset: 0;
 }
 
-header h1 {
-    font-size: 23px;
-    margin: 8px 0;
+canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
 }
 
-header p {
-    color: #94a3b8;
-    font-size: 12px;
+#header {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid #ffffff20;
+    border-radius: 16px;
+    background: #0f172add;
+    backdrop-filter: blur(14px);
+    z-index: 10;
+    pointer-events: none;
+}
+
+#header img {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+}
+
+.brand {
+    color: #93c5fd;
+    font-size: 10px;
     letter-spacing: 3px;
 }
 
-model-viewer {
-    display: block;
-    width: 100%;
-    height: 65vh;
-    background: #1e293b;
-    --poster-color: transparent;
+h1 {
+    margin: 4px 0 0;
+    font-size: 19px;
 }
 
-.controls {
+#toolbar {
+    position: fixed;
+    top: 100px;
+    left: 14px;
+    right: 14px;
     display: flex;
-    justify-content: center;
     flex-wrap: wrap;
-    gap: 10px;
-    padding: 16px;
+    gap: 7px;
+    z-index: 20;
 }
 
 button {
-    padding: 12px 18px;
-    border: 1px solid #475569;
-    border-radius: 10px;
-    background: #1e293b;
+    border: 1px solid #ffffff25;
+    background: #162238ee;
     color: white;
-    font-size: 14px;
+    border-radius: 10px;
+    padding: 11px 13px;
+    font-size: 13px;
     cursor: pointer;
+    touch-action: manipulation;
 }
 
 button.active {
@@ -69,79 +101,209 @@ button.active {
     border-color: #60a5fa;
 }
 
-.info {
+#info {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
     display: flex;
-    justify-content: center;
-    gap: 30px;
-    padding: 12px;
+    gap: 28px;
+    padding: 14px 24px;
+    border-radius: 16px;
+    background: #0f172add;
+    border: 1px solid #ffffff20;
     text-align: center;
+    pointer-events: none;
 }
 
-.info strong {
+#info strong {
     display: block;
-    font-size: 23px;
+    font-size: 22px;
     color: #93c5fd;
 }
 
-.info span {
-    font-size: 12px;
-    color: #94a3b8;
+#info span {
+    font-size: 11px;
+    color: #cbd5e1;
+    white-space: nowrap;
 }
 
-footer {
-    text-align: center;
+#hint {
+    position: fixed;
+    bottom: 108px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #0f172ac9;
+    border-radius: 20px;
+    padding: 9px 16px;
     font-size: 12px;
-    color: #94a3b8;
-    padding: 20px;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+#loading {
+    position: fixed;
+    inset: 0;
+    background: #0b1220;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+}
+
+#loading img {
+    width: 85px;
+}
+
+#progressTrack {
+    width: min(260px, 70vw);
+    height: 6px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #26354c;
+}
+
+#progressBar {
+    width: 0;
+    height: 100%;
+    background: #60a5fa;
+    transition: width .2s;
+}
+
+#joystick {
+    position: fixed;
+    left: 25px;
+    bottom: 35px;
+    width: 130px;
+    height: 130px;
+    border-radius: 50%;
+    border: 2px solid #ffffff50;
+    background: #00000040;
+    display: none;
+    z-index: 30;
+    touch-action: none;
+}
+
+#stick {
+    position: absolute;
+    left: 40px;
+    top: 40px;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: #ffffff80;
+    pointer-events: none;
+}
+
+#crosshair {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%,-50%);
+    color: #ffffffa0;
+    font-size: 22px;
+    display: none;
+    pointer-events: none;
+}
+
+#walkHint {
+    position: fixed;
+    right: 20px;
+    bottom: 40px;
+    padding: 12px;
+    border-radius: 12px;
+    background: #0f172ab0;
+    font-size: 12px;
+    line-height: 1.8;
+    display: none;
+    pointer-events: none;
+}
+
+#status {
+    position: fixed;
+    top: 175px;
+    left: 16px;
+    font-size: 11px;
+    color: #cbd5e1;
+    background: #0f172ab0;
+    padding: 6px 10px;
+    border-radius: 8px;
+    pointer-events: none;
+}
+
+@media(max-width:600px) {
+    h1 {
+        font-size: 16px;
+    }
+
+    #header {
+        top: 8px;
+        left: 8px;
+        right: 8px;
+    }
+
+    #toolbar {
+        top: 88px;
+        left: 8px;
+        right: 8px;
+    }
+
+    button {
+        font-size: 12px;
+        padding: 10px;
+    }
+
+    #info {
+        gap: 18px;
+        padding: 12px 18px;
+    }
+
+    #status {
+        top: 185px;
+    }
 }
 </style>
+
+<script type="importmap">
+{
+    "imports": {
+        "three":
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+
+        "three/addons/":
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+}
+</script>
 </head>
 
 <body>
 
-<header>
-    <p>LONGAN 3D CAMPUS</p>
-    <h1>龍安國小・電腦教室</h1>
-    <small>3D 數位校園建置計畫</small>
+<div id="viewport"></div>
+
+<header id="header">
+    <img src="./longan-logo.png" alt="龍安國小">
+    <div>
+        <div class="brand">LONGAN 3D CAMPUS</div>
+        <h1>龍安國小・電腦教室</h1>
+    </div>
 </header>
 
-<model-viewer
-    id="viewer"
-    src="./computer-room-v3.glb"
-    alt="龍安國小電腦教室3D模型"
-    camera-controls
-    auto-rotate
-    auto-rotate-delay="2000"
-    rotation-per-second="15deg"
-    shadow-intensity="1"
-    exposure="1.2"
-    camera-orbit="45deg 60deg auto"
-    touch-action="none"
-    loading="eager"
-    interaction-prompt="auto">
-</model-viewer>
-
-<div class="controls">
-    <button id="openBtn" class="active"
-        onclick="changeModel(false)">
-        透視格局
-    </button>
-
-    <button id="fullBtn"
-        onclick="changeModel(true)">
-        完整建築
-    </button>
-
-    <button onclick="resetCamera()">
-        重置視角
-    </button>
-
-    <button onclick="toggleRotation()">
-        自動旋轉
-    </button>
+<div id="toolbar">
+    <button id="orbitBtn" class="active">3D 展示</button>
+    <button id="walkBtn">進入教室</button>
+    <button id="roofBtn">顯示天花板</button>
+    <button id="glassBtn">透明玻璃</button>
+    <button id="resetBtn">重置視角</button>
+    <button id="fullBtn">全螢幕</button>
 </div>
 
-<div class="info">
+<div id="status">初始化 3D 場景</div>
+
+<div id="info">
     <div>
         <strong>29</strong>
         <span>學生電腦</span>
@@ -152,41 +314,1007 @@ footer {
     </div>
     <div>
         <strong>360°</strong>
-        <span>自由觀看</span>
+        <span>自由探索</span>
     </div>
 </div>
 
-<footer>
-    單指旋轉｜雙指縮放｜雙指平移
-    <br><br>
-    龍安國小 3D Campus Project
-</footer>
+<div id="hint">拖曳旋轉・雙指縮放</div>
 
-<script>
-const viewer = document.getElementById("viewer");
+<div id="crosshair">+</div>
 
-function changeModel(full) {
-    viewer.src = full
+<div id="joystick">
+    <div id="stick"></div>
+</div>
+
+<div id="walkHint">
+    手機：左手移動、右手滑動<br>
+    電腦：WASD、拖曳視角
+</div>
+
+<div id="loading">
+    <img src="./longan-logo.png" alt="">
+    <strong>正在載入龍安 3D 校園</strong>
+    <div id="progressTrack">
+        <div id="progressBar"></div>
+    </div>
+    <span id="progressText">準備模型...</span>
+</div>
+
+<script type="module">
+
+import * as THREE from "three";
+
+import { GLTFLoader }
+from "three/addons/loaders/GLTFLoader.js";
+
+import { OrbitControls }
+from "three/addons/controls/OrbitControls.js";
+
+// ==========================================
+// 01. BASIC SETTINGS
+// ==========================================
+
+const $ = id => document.getElementById(id);
+
+const MOBILE = matchMedia("(pointer: coarse)").matches;
+
+const scene = new THREE.Scene();
+
+scene.background = new THREE.Color(0x182334);
+
+const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    powerPreference: "high-performance"
+});
+
+renderer.setSize(innerWidth, innerHeight);
+
+renderer.setPixelRatio(
+    Math.min(devicePixelRatio, MOBILE ? 1.5 : 2)
+);
+
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+renderer.toneMappingExposure = 1.25;
+
+$("viewport").appendChild(renderer.domElement);
+
+const camera = new THREE.PerspectiveCamera(
+    65,
+    innerWidth / innerHeight,
+    0.025,
+    150
+);
+
+const controls = new OrbitControls(
+    camera,
+    renderer.domElement
+);
+
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.enablePan = true;
+controls.minDistance = 1;
+controls.maxDistance = 40;
+controls.maxPolarAngle = Math.PI / 2;
+
+// ==========================================
+// 02. LIGHTING
+// ==========================================
+
+scene.add(
+    new THREE.HemisphereLight(
+        0xe6f1ff,
+        0x8d8b80,
+        2.2
+    )
+);
+
+scene.add(
+    new THREE.AmbientLight(0xffffff, 0.65)
+);
+
+const sunlight = new THREE.DirectionalLight(
+    0xffffff,
+    2.0
+);
+
+sunlight.position.set(5, 12, 6);
+
+scene.add(sunlight);
+
+// ==========================================
+// 03. GLOBAL VARIABLES
+// ==========================================
+
+const loader = new GLTFLoader();
+
+const cache = {};
+
+let model = null;
+let bounds = null;
+let mode = "orbit";
+let roof = false;
+let transparentGlass = true;
+let glassMaterials = [];
+let colliders = [];
+let busy = false;
+
+const roomLights = new THREE.Group();
+
+scene.add(roomLights);
+
+const keys = {};
+
+let yaw = 0;
+let pitch = 0;
+
+const playerRadius = 0.19;
+
+let eyeHeight = 1.55;
+let moveSpeed = 1.8;
+
+let joystickX = 0;
+let joystickY = 0;
+
+const clock = new THREE.Clock();
+
+// ==========================================
+// 04. MODEL LOADING
+// ==========================================
+
+async function getModel(full) {
+
+    const file = full
         ? "./computer-room-v3-full.glb"
         : "./computer-room-v3.glb";
 
-    document.getElementById("openBtn")
-        .classList.toggle("active", !full);
+    if (cache[file]) {
+        return cache[file];
+    }
 
-    document.getElementById("fullBtn")
-        .classList.toggle("active", full);
+    const gltf = await loader.loadAsync(
+        file,
+        event => {
+
+            if (event.total > 0) {
+
+                const percent = Math.round(
+                    event.loaded / event.total * 100
+                );
+
+                $("progressBar").style.width =
+                    percent + "%";
+
+                $("progressText").textContent =
+                    "載入模型 " + percent + "%";
+            }
+        }
+    );
+
+    const root = gltf.scene;
+
+    // Normalize Z-up models if required.
+
+    root.updateMatrixWorld(true);
+
+    const originalBounds =
+        new THREE.Box3().setFromObject(root);
+
+    const size =
+        originalBounds.getSize(new THREE.Vector3());
+
+    if (size.z < size.y && size.z < size.x) {
+        root.rotation.x = -Math.PI / 2;
+    }
+
+    root.updateMatrixWorld(true);
+
+    const box = new THREE.Box3().setFromObject(root);
+
+    // Place the lowest point on the ground.
+
+    root.position.y -= box.min.y;
+
+    root.updateMatrixWorld(true);
+
+    cache[file] = root;
+
+    return root;
 }
 
-function resetCamera() {
-    viewer.cameraOrbit = "45deg 60deg auto";
-    viewer.cameraTarget = "auto auto auto";
-    viewer.fieldOfView = "auto";
-    viewer.jumpCameraToGoal();
+// ==========================================
+// 05. GLASS MATERIAL
+// ==========================================
+
+function prepareMaterials() {
+
+    glassMaterials = [];
+
+    const found = new Set();
+
+    model.traverse(obj => {
+
+        if (!obj.isMesh) return;
+
+        const materials = Array.isArray(obj.material)
+            ? obj.material
+            : [obj.material];
+
+        materials.forEach(mat => {
+
+            if (!mat || found.has(mat)) return;
+
+            const name =
+                (obj.name + " " + mat.name).toLowerCase();
+
+            if (
+                /glass|glazing|window_glass/.test(name) &&
+                !/frame|pillar|blind/.test(name)
+            ) {
+
+                found.add(mat);
+
+                if (!mat.userData.originalColor && mat.color) {
+                    mat.userData.originalColor =
+                        mat.color.clone();
+                }
+
+                glassMaterials.push(mat);
+            }
+        });
+    });
+
+    updateGlass();
 }
 
-function toggleRotation() {
-    viewer.autoRotate = !viewer.autoRotate;
+function updateGlass() {
+
+    glassMaterials.forEach(mat => {
+
+        mat.transparent = transparentGlass;
+
+        mat.opacity = transparentGlass ? 0.18 : 1;
+
+        mat.depthWrite = !transparentGlass;
+
+        mat.side = THREE.DoubleSide;
+
+        if (mat.color) {
+
+            if (transparentGlass) {
+                mat.color.set(0xb9dce7);
+            } else if (mat.userData.originalColor) {
+                mat.color.copy(mat.userData.originalColor);
+            }
+        }
+
+        if ("roughness" in mat) {
+            mat.roughness = transparentGlass ? 0.12 : 0.8;
+        }
+
+        if ("metalness" in mat) {
+            mat.metalness = 0;
+        }
+
+        mat.needsUpdate = true;
+    });
+
+    $("glassBtn").classList.toggle(
+        "active",
+        transparentGlass
+    );
+
+    $("status").textContent =
+        "玻璃材質辨識：" +
+        glassMaterials.length +
+        " 組";
 }
+
+// ==========================================
+// 06. COLLISION BOXES
+// ==========================================
+
+function prepareCollisions() {
+
+    colliders = [];
+
+    model.updateMatrixWorld(true);
+
+    model.traverse(obj => {
+
+        if (!obj.isMesh) return;
+
+        const matNames = Array.isArray(obj.material)
+            ? obj.material.map(m => m.name).join(" ")
+            : (obj.material?.name || "");
+
+        const name =
+            (obj.name + " " + matNames).toLowerCase();
+
+        const solid =
+            /wall|door|desk|cabinet|pillar|glass|window_frame|stool|seat|backrest/
+            .test(name);
+
+        const excluded =
+            /floor|ceiling|roof|grid|header|handle|led|light|joint/
+            .test(name);
+
+        if (!solid || excluded) return;
+
+        const box = new THREE.Box3().setFromObject(obj);
+
+        if (
+            box.max.y > 0.12 &&
+            box.min.y < eyeHeight + 0.15
+        ) {
+            colliders.push(box);
+        }
+    });
+}
+
+function canMove(x, z) {
+
+    if (!bounds) return false;
+
+    if (
+        x < bounds.min.x + playerRadius ||
+        x > bounds.max.x - playerRadius ||
+        z < bounds.min.z + playerRadius ||
+        z > bounds.max.z - playerRadius
+    ) {
+        return false;
+    }
+
+    for (const box of colliders) {
+
+        const nearestX = THREE.MathUtils.clamp(
+            x, box.min.x, box.max.x
+        );
+
+        const nearestZ = THREE.MathUtils.clamp(
+            z, box.min.z, box.max.z
+        );
+
+        const dx = x - nearestX;
+        const dz = z - nearestZ;
+
+        if (
+            dx * dx + dz * dz <
+            playerRadius * playerRadius
+        ) {
+            return false;
+        }
+    }
+
+    return true;
+}
+
+// ==========================================
+// 07. INTERIOR LIGHTS
+// ==========================================
+
+function createInteriorLights() {
+
+    roomLights.clear();
+
+    const size = bounds.getSize(
+        new THREE.Vector3()
+    );
+
+    const center = bounds.getCenter(
+        new THREE.Vector3()
+    );
+
+    for (const x of [-0.25, 0.25]) {
+
+        for (const z of [-0.3, 0, 0.3]) {
+
+            const light = new THREE.PointLight(
+                0xfff8eb,
+                12,
+                7,
+                2
+            );
+
+            light.position.set(
+                center.x + size.x * x,
+                2.95,
+                center.z + size.z * z
+            );
+
+            roomLights.add(light);
+        }
+    }
+}
+
+// ==========================================
+// 08. SWITCH MODEL
+// ==========================================
+
+async function loadModel(full, reset = true) {
+
+    if (busy) return;
+
+    busy = true;
+
+    $("loading").style.display = "flex";
+
+    $("progressBar").style.width = "0%";
+
+    $("progressText").textContent = "準備模型...";
+
+    try {
+
+        const next = await getModel(full);
+
+        if (model) {
+            scene.remove(model);
+        }
+
+        model = next;
+
+        scene.add(model);
+
+        bounds = new THREE.Box3().setFromObject(model);
+
+        roof = full;
+
+        prepareMaterials();
+        prepareCollisions();
+        createInteriorLights();
+
+        $("roofBtn").textContent = roof
+            ? "隱藏天花板"
+            : "顯示天花板";
+
+        $("roofBtn").classList.toggle(
+            "active", roof
+        );
+
+        if (reset) resetOrbit();
+
+        $("loading").style.display = "none";
+
+    } catch (error) {
+
+        console.error(error);
+
+        $("progressText").textContent =
+            "模型載入失敗：" + error.message;
+
+        throw error;
+
+    } finally {
+
+        busy = false;
+    }
+}
+
+// ==========================================
+// 09. ORBIT CAMERA
+// ==========================================
+
+function resetOrbit() {
+
+    if (!bounds) return;
+
+    const center = bounds.getCenter(
+        new THREE.Vector3()
+    );
+
+    const size = bounds.getSize(
+        new THREE.Vector3()
+    );
+
+    const distance = Math.max(
+        size.x,
+        size.z
+    ) * 1.25;
+
+    controls.target.copy(center);
+
+    camera.position.set(
+        center.x + distance * 0.8,
+        center.y + distance * 0.8,
+        center.z + distance
+    );
+
+    controls.update();
+}
+
+function enterOrbit() {
+
+    mode = "orbit";
+
+    controls.enabled = true;
+
+    $("orbitBtn").classList.add("active");
+    $("walkBtn").classList.remove("active");
+
+    $("joystick").style.display = "none";
+    $("crosshair").style.display = "none";
+    $("walkHint").style.display = "none";
+
+    $("info").style.display = "flex";
+    $("hint").style.display = "block";
+
+    resetOrbit();
+}
+
+// ==========================================
+// 10. FIRST PERSON CAMERA
+// ==========================================
+
+function findSpawn() {
+
+    const center = bounds.getCenter(
+        new THREE.Vector3()
+    );
+
+    let best = null;
+    let bestDistance = Infinity;
+
+    // Find a free position near room center.
+
+    for (
+        let x = bounds.min.x + 0.35;
+        x < bounds.max.x - 0.35;
+        x += 0.25
+    ) {
+
+        for (
+            let z = bounds.min.z + 0.35;
+            z < bounds.max.z - 0.35;
+            z += 0.25
+        ) {
+
+            if (!canMove(x,z)) continue;
+
+            const distance =
+                Math.hypot(x-center.x,z-center.z);
+
+            if (distance < bestDistance) {
+
+                bestDistance = distance;
+
+                best = new THREE.Vector3(
+                    x,
+                    eyeHeight,
+                    z
+                );
+            }
+        }
+    }
+
+    return best;
+}
+
+function updateLook() {
+
+    camera.rotation.order = "YXZ";
+
+    camera.rotation.set(
+        pitch,
+        yaw,
+        0,
+        "YXZ"
+    );
+}
+
+async function enterWalk() {
+
+    if (busy) return;
+
+    if (!roof) {
+        await loadModel(true, false);
+    }
+
+    const spawn = findSpawn();
+
+    if (!spawn) {
+
+        alert("找不到可進入的位置，請檢查模型碰撞範圍。");
+
+        return;
+    }
+
+    mode = "walk";
+
+    controls.enabled = false;
+
+    camera.position.copy(spawn);
+
+    yaw = 0;
+    pitch = 0;
+
+    updateLook();
+
+    $("orbitBtn").classList.remove("active");
+    $("walkBtn").classList.add("active");
+
+    $("crosshair").style.display = "block";
+    $("walkHint").style.display = "block";
+
+    $("info").style.display = "none";
+    $("hint").style.display = "none";
+
+    $("joystick").style.display =
+        MOBILE ? "block" : "none";
+}
+
+// ==========================================
+// 11. KEYBOARD CONTROL
+// ==========================================
+
+window.addEventListener("keydown", event => {
+
+    keys[event.code] = true;
+
+    if (
+        mode === "walk" &&
+        [
+            "KeyW","KeyA","KeyS","KeyD",
+            "ArrowUp","ArrowDown",
+            "ArrowLeft","ArrowRight"
+        ].includes(event.code)
+    ) {
+        event.preventDefault();
+    }
+});
+
+window.addEventListener("keyup", event => {
+    keys[event.code] = false;
+});
+
+window.addEventListener("blur", () => {
+
+    Object.keys(keys).forEach(k => {
+        keys[k] = false;
+    });
+
+    joystickX = 0;
+    joystickY = 0;
+
+    $("stick").style.transform = "";
+});
+
+// ==========================================
+// 12. DRAG TO LOOK
+// ==========================================
+
+let lookPointer = null;
+
+let lastX = 0;
+let lastY = 0;
+
+renderer.domElement.addEventListener(
+    "pointerdown",
+    event => {
+
+        if (mode !== "walk") return;
+
+        if (lookPointer !== null) return;
+
+        lookPointer = event.pointerId;
+
+        lastX = event.clientX;
+        lastY = event.clientY;
+
+        renderer.domElement.setPointerCapture(
+            event.pointerId
+        );
+    }
+);
+
+renderer.domElement.addEventListener(
+    "pointermove",
+    event => {
+
+        if (
+            mode !== "walk" ||
+            event.pointerId !== lookPointer
+        ) return;
+
+        const dx = event.clientX - lastX;
+        const dy = event.clientY - lastY;
+
+        yaw -= dx * 0.004;
+        pitch -= dy * 0.004;
+
+        pitch = THREE.MathUtils.clamp(
+            pitch,
+            -1.45,
+            1.45
+        );
+
+        lastX = event.clientX;
+        lastY = event.clientY;
+
+        updateLook();
+    }
+);
+
+function stopLook(event) {
+
+    if (event.pointerId === lookPointer) {
+        lookPointer = null;
+    }
+}
+
+renderer.domElement.addEventListener(
+    "pointerup", stopLook
+);
+
+renderer.domElement.addEventListener(
+    "pointercancel", stopLook
+);
+
+// ==========================================
+// 13. MOBILE JOYSTICK
+// ==========================================
+
+const joystick = $("joystick");
+const stick = $("stick");
+
+let joyPointer = null;
+
+function updateJoystick(event) {
+
+    const rect = joystick.getBoundingClientRect();
+
+    let dx = event.clientX -
+        (rect.left + rect.width / 2);
+
+    let dy = event.clientY -
+        (rect.top + rect.height / 2);
+
+    const max = 40;
+
+    const length = Math.hypot(dx,dy);
+
+    if (length > max) {
+        dx = dx / length * max;
+        dy = dy / length * max;
+    }
+
+    joystickX = dx / max;
+    joystickY = -dy / max;
+
+    stick.style.transform =
+        `translate(${dx}px,${dy}px)`;
+}
+
+joystick.addEventListener(
+    "pointerdown",
+    event => {
+
+        if (joyPointer !== null) return;
+
+        event.preventDefault();
+        event.stopPropagation();
+
+        joyPointer = event.pointerId;
+
+        joystick.setPointerCapture(event.pointerId);
+
+        updateJoystick(event);
+    }
+);
+
+joystick.addEventListener(
+    "pointermove",
+    event => {
+
+        if (event.pointerId !== joyPointer) return;
+
+        updateJoystick(event);
+    }
+);
+
+function stopJoystick(event) {
+
+    if (event.pointerId !== joyPointer) return;
+
+    joyPointer = null;
+
+    joystickX = 0;
+    joystickY = 0;
+
+    stick.style.transform = "translate(0,0)";
+}
+
+joystick.addEventListener(
+    "pointerup", stopJoystick
+);
+
+joystick.addEventListener(
+    "pointercancel", stopJoystick
+);
+
+// ==========================================
+// 14. PLAYER MOVEMENT
+// ==========================================
+
+function movePlayer(delta) {
+
+    let forward = joystickY;
+    let sideways = joystickX;
+
+    if (keys.KeyW || keys.ArrowUp) forward += 1;
+    if (keys.KeyS || keys.ArrowDown) forward -= 1;
+
+    if (keys.KeyA || keys.ArrowLeft) sideways -= 1;
+    if (keys.KeyD || keys.ArrowRight) sideways += 1;
+
+    const magnitude = Math.hypot(
+        forward, sideways
+    );
+
+    if (magnitude > 1) {
+        forward /= magnitude;
+        sideways /= magnitude;
+    }
+
+    const dx = (
+        -Math.sin(yaw) * forward +
+        Math.cos(yaw) * sideways
+    ) * moveSpeed * delta;
+
+    const dz = (
+        -Math.cos(yaw) * forward -
+        Math.sin(yaw) * sideways
+    ) * moveSpeed * delta;
+
+    const x = camera.position.x;
+    const z = camera.position.z;
+
+    // Separate axes to slide along walls.
+
+    if (canMove(x + dx, z)) {
+        camera.position.x += dx;
+    }
+
+    if (
+        canMove(
+            camera.position.x,
+            z + dz
+        )
+    ) {
+        camera.position.z += dz;
+    }
+
+    camera.position.y = eyeHeight;
+}
+
+// ==========================================
+// 15. BUTTONS
+// ==========================================
+
+$("orbitBtn").onclick = () => {
+
+    if (!busy) enterOrbit();
+};
+
+$("walkBtn").onclick = async () => {
+
+    try {
+        await enterWalk();
+    } catch (error) {
+        console.error(error);
+    }
+};
+
+$("roofBtn").onclick = async () => {
+
+    if (busy) return;
+
+    try {
+
+        enterOrbit();
+
+        await loadModel(!roof);
+
+    } catch (error) {
+        console.error(error);
+    }
+};
+
+$("glassBtn").onclick = () => {
+
+    transparentGlass = !transparentGlass;
+
+    updateGlass();
+};
+
+$("resetBtn").onclick = async () => {
+
+    if (mode === "walk") {
+        await enterWalk();
+    } else {
+        resetOrbit();
+    }
+};
+
+$("fullBtn").onclick = async () => {
+
+    try {
+
+        if (!document.fullscreenElement) {
+
+            if (document.documentElement.requestFullscreen) {
+
+                await document.documentElement
+                    .requestFullscreen();
+
+            } else {
+
+                alert("此瀏覽器不支援網頁全螢幕，建議使用橫向觀看。");
+            }
+
+        } else {
+
+            await document.exitFullscreen();
+        }
+
+    } catch (error) {
+
+        alert("目前裝置無法進入全螢幕。");
+    }
+};
+
+// ==========================================
+// 16. RESIZE
+// ==========================================
+
+window.addEventListener("resize", () => {
+
+    camera.aspect = innerWidth / innerHeight;
+
+    camera.updateProjectionMatrix();
+
+    renderer.setSize(
+        innerWidth,
+        innerHeight
+    );
+});
+
+// ==========================================
+// 17. RENDER LOOP
+// ==========================================
+
+function animate() {
+
+    requestAnimationFrame(animate);
+
+    const delta = Math.min(
+        clock.getDelta(),
+        0.05
+    );
+
+    if (mode === "walk") {
+
+        movePlayer(delta);
+
+    } else {
+
+        controls.update();
+    }
+
+    renderer.render(scene,camera);
+}
+
+// ==========================================
+// 18. START
+// ==========================================
+
+animate();
+
+loadModel(false)
+    .catch(error => console.error(error));
+
 </script>
 
 </body>
