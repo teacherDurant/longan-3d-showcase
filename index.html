@@ -474,7 +474,10 @@ const extraWidth=1.5
 function rise(x,z){
  x/=factor;z/=factor
  if(z<=-7.75&&x<4.84)return .15
- if(x>=2.05&&x<=4.45&&z>=2.2)return .15*Math.min(10,1+Math.floor((z-2.2)/.29))
+ if(z>=2.2&&x>=2&&x<=7){
+  const step=.15*Math.min(10,1+Math.floor((z-2.2)/.29))
+  return x<4.5?step:-step
+ }
  return 0
 }
 function campus(root){
@@ -484,7 +487,7 @@ function campus(root){
  root.traverse(o=>{
   if(!o.isMesh)return
   const n=+o.name.split('_').at(-1),m=new THREE.Matrix4()
-  if(/^upper_wall_(30|34|38)$|^(lower|upper)_wall_(42|43|44|45)$/.test(o.name)){remove.push(o);return}
+  if(/^upper_wall_(34|38)$|^(lower|upper)_wall_(42|43|44|45)$/.test(o.name)){remove.push(o);return}
   if(n>=762&&n<=790){
    m.makeTranslation(4.84,.15,-17.91).multiply(new THREE.Matrix4().makeRotationY(Math.PI))
    if(n>=780&&n<=786)m.elements[14]-=.21
@@ -513,7 +516,7 @@ function campus(root){
   for(const y of [.98,2.35,2.74])slab('window_frame',0,y,len,.045,.11,steel)
   slab('ledge',0,.965,len,.055,.23,oak)
  }
- windows(-1.5,-5.13,10.26,true,9);windows(1.67,-10.26,6.34,false,6);windows(6.30,-7.75,2.92,false,3)
+ windows(1.67,-10.26,6.34,false,6);windows(6.30,-7.75,2.92,false,3)
  // Wash balcony
  box('balcony',6.84,-.08,-9.005,4,.16,2.51,stone)
  box('wall rail',6.84,.46,-10.26,4,.92,.10,cream)
@@ -533,9 +536,12 @@ function campus(root){
   box('lever',x+.07,1.02,-10.14,.15,.035,.04,0x6bbee3)
  }
  // School hall
- box('hall',3.67,-.085,3.2,10.34,.17,6.4,0x909c9f)
- for(let j=1;j<11;j++)box('joint',3.67,.002,j*.6,10.34,.003,.012,0xc6ced0)
- for(let j=1;j<17;j++)box('joint',-1.5+j*.62,.002,3.2,.012,.003,6.4,0xc6ced0)
+ for(const [left,right,start,end] of [[-1.5,8.84,0,2.2],[-1.5,4.5,2.2,6.4],[7,8.84,2.2,6.4]]){
+  const w=right-left,d=end-start,x=(right+left)/2,z=(end+start)/2
+  box('hall',x,-.085,z,w,.17,d,0x909c9f)
+  for(let a=.6;a<end;a+=.6)if(a>start)box('joint',x,.002,a,w,.003,.012,0xc6ced0)
+  for(let a=-.88;a<right;a+=.62)if(a>left)box('joint',a,.002,z,.012,.003,d,0xc6ced0)
+ }
  for(const x of [-1.5,8.84]){
   box('wall',x,1.62,3.2,.14,3.24,6.4)
   for(const z of [1.4,4.6]){
@@ -549,18 +555,25 @@ function campus(root){
   box('pillar',x,1.58,5.38,.28,3.16,.35)
   box('plinth',x,.18,5.38,.32,.36,.39,steel)
  }
- for(let j=0;j<10;j++){
-  const h=.15*(j+1)
-  box('riser',3.25,h/2,2.345+j*.29,2.4,h,.29,0xc3b39b)
-  box('edge',3.25,h+.003,2.23+j*.29,2.4,.008,.05,steel)
+ for(const dir of [1,-1]){
+  const cx=4.5-dir*1.25,base=dir>0?0:-1.7
+  for(let j=0;j<10;j++){
+   const h=dir*.15*(j+1)
+   box('riser',cx,(h+base)/2,2.345+j*.29,2.5,h-base,.29,0xc3b39b)
+   box('edge',cx,h+.004,dir>0?2.23+j*.29:2.46+j*.29,2.48,.008,.05,steel)
+  }
+  box('landing',cx,(base+dir*1.5)/2,5.75,2.5,dir*1.5-base,1.30,0xd5c8ae)
+  box('wall rail',cx,dir>0?1.95:-.85,6.32,2.5,dir>0?.93:1.7,.09,cream)
+  for(const x of [cx-1.19,cx+1.19]){
+   for(let j=0;j<10;j++)box('baluster',x,.48+dir*(j+1)*.15,2.345+j*.29,.045,.96,.045,steel)
+   box('rail',x,.96+dir*.825,3.65,.08,.08,3.27,oak).rotation.x=-dir*.477
+   box('rail',x,.96+dir*1.5,5.72,.08,.08,1.24,oak)
+   for(const z of [5.26,5.78,6.24])box('baluster',x,.48+dir*1.5,z,.05,.96,.05,steel)
+  }
  }
- box('landing',3.25,.75,5.75,2.4,1.5,1.3,0xd5c8ae)
- box('wall rail',3.25,1.95,6.32,2.4,.93,.09,cream)
- for(const x of [2,4.5]){
-  box('wall stair',x,.07,4.27,.10,.14,4.2,cream)
-  for(let j=0;j<10;j++)box('pillar stair',x,.49+j*.15,2.34+j*.29,.055,.98,.055,steel)
-  box('rail',x,1.66,3.65,.08,.08,3.28,oak).rotation.x=-.477
-  box('wall',x,1.18,5.76,.10,2.36,1.26)
+ for(const x of [2,4.5,7]){
+  box('wall stair',x,-.36,4.28,.1,2.68,4.16,cream)
+  box('rail',x,1.0,4.28,.12,.055,4.16,oak)
  }
  if(full){
   box('roof',3.67,4.65,3.2,10.34,.12,6.4)
@@ -1615,7 +1628,7 @@ function frame(dt){
   for(let i=1;i<=50;i++){
    const t=i*.05,x=saved.x+t*dx,z=saved.z+t*dz
    if(x<bounds.min.x+.1||x>bounds.max.x-.1||z<bounds.min.z+.1||z>bounds.max.z-.1||
-      colliders.some(b=>b.max.y>1.9&&x>b.min.x-.12&&x<b.max.x+.12&&z>b.min.z-.12&&z<b.max.z+.12))break
+      colliders.some(b=>b.max.y>Math.min(1.9,saved.y+.15)&&x>b.min.x-.12&&x<b.max.x+.12&&z>b.min.z-.12&&z<b.max.z+.12))break
    dist=t
   }
   const crossDoor=(saved.z*(saved.z+dist*dz)<=0)||((saved.z+7.75*factor)*(saved.z+dist*dz+7.75*factor)<=0&&saved.x>7.7*factor)
