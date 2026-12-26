@@ -310,7 +310,7 @@ button.active {
         <span>學生電腦</span>
     </div>
     <div>
-        <strong><b id="area">181.31</b></strong>
+        <strong><b id="area">215.93</b></strong>
         <span>平方公尺</span>
     </div>
     <div>
@@ -470,6 +470,54 @@ const clock = new THREE.Clock();
 // 04. MODEL LOADING
 // ==========================================
 
+const extraWidth=1.5
+function teacherStation(root){
+ root.updateMatrixWorld(true)
+ root.traverse(o=>{
+  if(!o.isMesh)return
+  const b=new THREE.Box3().setFromObject(o)
+  const m=new THREE.Matrix4()
+  if(o.name.startsWith('teacher_')){
+   if(o.name.startsWith('teacher_desk'))m.makeTranslation(-.16,0,0)
+   else m.makeTranslation(1.24,0,-7.3).multiply(new THREE.Matrix4().makeRotationY(Math.PI))
+  }else if(b.min.x<.01&&/wall|floor|roof|grid/.test(o.name)){
+   if(b.max.x<.11)m.makeTranslation(-extraWidth,0,0)
+   else{
+    const s=1+extraWidth/(b.max.x-b.min.x)
+    m.makeScale(s,1,1).setPosition(b.max.x*(1-s),0,0)
+   }
+  }else return
+  o.geometry=o.geometry.clone()
+  o.geometry.applyMatrix4(o.matrixWorld.clone().invert().multiply(m).multiply(o.matrixWorld))
+ })
+ const chair=new THREE.Group()
+ chair.name='TeachingChair'
+ chair.position.set(-.39,0,-3.65)
+ const graphite=new THREE.MeshStandardMaterial({color:0x233348}), fabric=new THREE.MeshStandardMaterial({color:0x176481}),metal=new THREE.MeshStandardMaterial({color:0x91a4b7,metalness:.25})
+ function part(name,geo,mat,x,y,z){
+  const o=new THREE.Mesh(geo,mat);o.name=name;o.position.set(x,y,z);chair.add(o);return o
+ }
+ function cushion(name,w,h,d,x,y,z,mat){
+  const r=.052,p=new THREE.Shape()
+  p.moveTo(-w/2+r,-d/2);p.lineTo(w/2-r,-d/2);p.quadraticCurveTo(w/2,-d/2,w/2,-d/2+r)
+  p.lineTo(w/2,d/2-r);p.quadraticCurveTo(w/2,d/2,w/2-r,d/2)
+  p.lineTo(-w/2+r,d/2);p.quadraticCurveTo(-w/2,d/2,-w/2,d/2-r)
+  p.lineTo(-w/2,-d/2+r);p.quadraticCurveTo(-w/2,-d/2,-w/2+r,-d/2)
+  const geo=new THREE.ExtrudeGeometry(p,{depth:h,bevelThickness:.012,bevelSize:.012,bevelSegments:3}).center()
+  return part(name,geo,mat,x,y,z)
+ }
+ cushion('teacher_seat',.48,.065,.50,0,.47,0,fabric).rotation.x=Math.PI/2
+ cushion('teacher_backrest',.48,.065,.51,-.264,.808,0,fabric).rotation.set(0,Math.PI/2,.1,'ZYX')
+ part('back bracket',new THREE.BoxGeometry(.055,.37,.09),graphite,-.233,.57,0)
+ part('lift',new THREE.CylinderGeometry(.043,.058,.35,16),metal,0,.265,0)
+ for(let i=0;i<5;i++){
+  const a=i*Math.PI*.4
+  part('base',new THREE.BoxGeometry(.32,.045,.047),graphite,.14*Math.cos(a),.103,.14*Math.sin(a)).rotation.y=-a
+  part('wheel',new THREE.SphereGeometry(.049,12,8),graphite,.272*Math.cos(a),.05,.272*Math.sin(a))
+ }
+ root.add(chair)
+}
+
 async function getModel(full) {
 
     const file = full
@@ -525,7 +573,7 @@ async function getModel(full) {
 
     root.updateMatrixWorld(true);
 
-    cache[file] = root;
+    teacherStation(root); cache[file] = root;
 
     return root;
 }
@@ -761,7 +809,11 @@ async function loadModel(full, reset = true) {
 
         model = next;
         model.scale.set(factor,1,factor);
-        $('area').textContent=(80.58*factor*factor).toFixed(2);
+        const chair=model.getObjectByName('TeachingChair');
+        chair.scale.set(1/factor,1,1/factor);
+        chair.position.x=.12-.51/factor;
+        model.updateMatrixWorld(true);
+        $('area').textContent=((80.58+10.26*extraWidth)*factor*factor).toFixed(2);
 
         scene.add(model);
 
@@ -1409,7 +1461,7 @@ function frame(dt){
   }
   if((a.time-=dt)<0){a.dir+=Math.random()*3-1.5;a.time=1+Math.random()*3}
   const x=a.p.x+Math.sin(a.dir)*dt*.47,z=a.p.z+Math.cos(a.dir)*dt*.47
-  if(canMove(x,z,.34)&&actors.every(b=>a===b||Math.hypot(x-b.p.x,z-b.p.z)>.76)){
+  if(x>.04*factor&&canMove(x,z,.34)&&actors.every(b=>a===b||Math.hypot(x-b.p.x,z-b.p.z)>.76)){
    a.p.set(x,.15,z);a.body.rotation.y=a.dir;pose(a,'Walk',dt)
   }else{a.dir+=1.7+Math.random();pose(a,'Idle',dt)}
  }
