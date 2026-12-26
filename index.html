@@ -471,6 +471,104 @@ const clock = new THREE.Clock();
 // ==========================================
 
 const extraWidth=1.5
+function rise(x,z){
+ x/=factor;z/=factor
+ if(z<=-7.75&&x<4.84)return .15
+ if(x>=2.05&&x<=4.45&&z>=2.2)return .15*Math.min(10,1+Math.floor((z-2.2)/.29))
+ return 0
+}
+function campus(root){
+ const full=!!root.getObjectByName('ceiling_main_roof_1')||root.children.some(o=>o.name.includes('ceiling'))
+ const remove=[]
+ root.updateMatrixWorld(true)
+ root.traverse(o=>{
+  if(!o.isMesh)return
+  const n=+o.name.split('_').at(-1),m=new THREE.Matrix4()
+  if(/^upper_wall_(30|34|38)$|^(lower|upper)_wall_(42|43|44|45)$/.test(o.name)){remove.push(o);return}
+  if(n>=762&&n<=790){
+   m.makeTranslation(4.84,.15,-17.91).multiply(new THREE.Matrix4().makeRotationY(Math.PI))
+   if(n>=780&&n<=786)m.elements[14]-=.21
+  }else if(n>=791&&n<=795)m.makeTranslation(1.58,.15,-.38)
+  else if(n===796)m.makeTranslation(-1,.15,0)
+  else if(n>=797&&n<=806)m.makeTranslation(.46,0,.81)
+  else if(/^(open_door|door_frame|door_handle)_/.test(o.name))m.makeTranslation(n<=71?-.51:.50,0,0)
+  else return
+  o.geometry=o.geometry.clone().applyMatrix4(o.matrixWorld.clone().invert().multiply(m).multiply(o.matrixWorld))
+ })
+ remove.forEach(o=>o.removeFromParent())
+ const mats=new Map(),cube=new THREE.BoxGeometry()
+ const cream=0xe9e3d6,steel=0x506571,stone=0xa4b0b1,teal=0x347782,oak=0xd3ab75
+ function box(name,x,y,z,w,h,d,c=cream){
+  if(!mats.has(c))mats.set(c,new THREE.MeshStandardMaterial({color:c,roughness:.57}))
+  const o=new THREE.Mesh(cube,mats.get(c));o.name=name;o.scale.set(w,h,d);o.position.set(x,y,z);root.add(o);return o
+ }
+ box('platform',1.67,.075,-9.005,6.34,.15,2.51,0xd4c3a6)
+ box('step trim',1.67,.153,-7.79,6.34,.008,.077,0xba883e)
+ box('wall',-.70,1.34,0,1.57,2.68,.12)
+ function windows(x,z,len,side,count){
+  function slab(n,u,y,w,h,d,c){box(n,x+(side?0:u),y,z+(side?u:0),side?d:w,h,side?w:d,c)}
+  slab('wall lintel',0,2.96,len,.4,.13,cream)
+  slab('window_glass',0,1.86,len,1.8,.018,0xb5e6ed)
+  for(let i=0;i<=count;i++)slab('window_frame',len*(i/count-.5),1.86,.05,1.83,.10,steel)
+  for(const y of [.98,2.35,2.74])slab('window_frame',0,y,len,.045,.11,steel)
+  slab('ledge',0,.965,len,.055,.23,oak)
+ }
+ windows(-1.5,-5.13,10.26,true,9);windows(1.67,-10.26,6.34,false,6);windows(6.30,-7.75,2.92,false,3)
+ // Wash balcony
+ box('balcony',6.84,-.08,-9.005,4,.16,2.51,stone)
+ box('wall rail',6.84,.46,-10.26,4,.92,.10,cream)
+ box('wall rail',8.84,.46,-9,.10,.92,2.52,cream)
+ box('rail',6.84,1,-10.26,4,.1,.12,steel)
+ box('rail',8.84,1,-9,.12,.1,2.52,steel)
+ box('cabinet',6.36,.36,-9.9,2.36,.72,.57,teal)
+ box('sink',6.36,.74,-9.9,2.46,.08,.68)
+ for(const x of [5.78,6.94]){
+  box('basin',x,.782,-9.88,1.02,.01,.44,0x96c7cc)
+  for(const z of [-10.14,-9.61])box('rim',x,.832,z,1.16,.105,.09)
+  for(const a of [-.54,.54])box('rim',x+a,.832,-9.88,.075,.105,.48)
+  box('drain',x,.792,-9.88,.085,.01,.085,steel)
+  box('tap',x,1,-10.14,.045,.34,.045,steel)
+  box('tap',x,1.15,-10.02,.05,.05,.26,steel)
+  box('tap',x,1.12,-9.9,.05,.09,.05,steel)
+  box('lever',x+.07,1.02,-10.14,.15,.035,.04,0x6bbee3)
+ }
+ // School hall
+ box('hall',3.67,-.085,3.2,10.34,.17,6.4,0x909c9f)
+ for(let j=1;j<11;j++)box('joint',3.67,.002,j*.6,10.34,.003,.012,0xc6ced0)
+ for(let j=1;j<17;j++)box('joint',-1.5+j*.62,.002,3.2,.012,.003,6.4,0xc6ced0)
+ for(const x of [-1.5,8.84]){
+  box('wall',x,1.62,3.2,.14,3.24,6.4)
+  for(const z of [1.4,4.6]){
+   box('notice',x+(x<0?.09:-.09),1.6,z,.06,1.12,1.85,teal)
+   for(let j=0;j<3;j++)box('poster',x+(x<0?.13:-.13),1.6,z+.52*(j-1),.025,.72,.42,[0xffe6a3,0xfdf8ef,0xb4e4d4][j])
+  }
+ }
+ box('wall',3.67,.46,6.4,10.34,.92,.12)
+ windows(3.67,6.4,10.34,false,10)
+ for(const x of [-.95,1.91,4.59,8.3]){
+  box('pillar',x,1.58,5.38,.28,3.16,.35)
+  box('plinth',x,.18,5.38,.32,.36,.39,steel)
+ }
+ for(let j=0;j<10;j++){
+  const h=.15*(j+1)
+  box('riser',3.25,h/2,2.345+j*.29,2.4,h,.29,0xc3b39b)
+  box('edge',3.25,h+.003,2.23+j*.29,2.4,.008,.05,steel)
+ }
+ box('landing',3.25,.75,5.75,2.4,1.5,1.3,0xd5c8ae)
+ box('wall rail',3.25,1.95,6.32,2.4,.93,.09,cream)
+ for(const x of [2,4.5]){
+  box('wall stair',x,.07,4.27,.10,.14,4.2,cream)
+  for(let j=0;j<10;j++)box('pillar stair',x,.49+j*.15,2.34+j*.29,.055,.98,.055,steel)
+  box('rail',x,1.66,3.65,.08,.08,3.28,oak).rotation.x=-.477
+  box('wall',x,1.18,5.76,.10,2.36,1.26)
+ }
+ if(full){
+  box('roof',3.67,4.65,3.2,10.34,.12,6.4)
+  for(const z of [.5,3.7,6.1])box('beam',3.67,4.4,z,10.34,.36,.32)
+  for(const x of [.45,6.75])box('lamp',x,4.55,2,.34,.09,1.55,0xffffff)
+ }
+}
+
 function teacherStation(root){
  root.updateMatrixWorld(true)
  root.traverse(o=>{
@@ -573,7 +671,7 @@ async function getModel(full) {
 
     root.updateMatrixWorld(true);
 
-    teacherStation(root); cache[file] = root;
+    teacherStation(root); campus(root); cache[file] = root;
 
     return root;
 }
@@ -1247,7 +1345,7 @@ function movePlayer(delta) {
         camera.position.z += dz;
     }
 
-    camera.position.y = eyeHeight;
+    camera.position.y = eyeHeight+rise(camera.position.x,camera.position.z);
 }
 
 // ==========================================
@@ -1356,6 +1454,13 @@ window.addEventListener("resize", () => {
 // 17. RENDER LOOP
 // ==========================================
 
+function studentZone(x,z){
+ x/=factor;z/=factor
+ if(z>-.24||z<-7.6||x<.04)return false
+ if(z>-1.55&&(x<1.23||x>7.45))return false
+ if(z<-5.92&&(x>7.4||x<.65))return false
+ return true
+}
 const roster=[
  ['01_Tactical','蔡O臻','黃老師，我在畫戰術外套！你覺得拉鍊要加反光嗎？','我把亮青色留給扣環和口袋，這樣細節比較清楚。'],
  ['02_Melody','朱O恩','黃老師，你看！我把耳機裡的節拍畫成小音符了。','下一張我想試試看，讓音符跟著拍子換顏色！'],
@@ -1397,7 +1502,7 @@ async function populate(){
  const spots=[]
  for(let x=.55;x<8.84*factor-.4;x+=.23)
  for(let z=-.55;z>-7.75*factor+.4;z-=.23)
- if(canMove(x,z,.39))spots.push(new THREE.Vector3(x,.15,z))
+ if(studentZone(x,z)&&canMove(x,z,.39))spots.push(new THREE.Vector3(x,.15,z))
  const center=new THREE.Vector3(4.4*factor,.15,-3.85*factor)
  for(const a of [hero,...actors.slice(0,5)]){
   const score=v=>a===hero?-v.distanceTo(center):a===actors[0]?-v.distanceTo(hero.p.clone().add(new THREE.Vector3(1.45,0,-1.1))):Math.min(...placed.map(t=>t.distanceTo(v)))-.29*v.distanceTo(center)
@@ -1439,29 +1544,64 @@ function pose(a,state,dt){
  a.actions.Run.timeScale=speed*.64/(length*1.84)
  a.mixer.update(dt)
 }
+function landscape(){
+ const park=new THREE.Group();scene.add(park)
+ scene.background=new THREE.Color(0xbaddec)
+ scene.fog=new THREE.FogExp2(0xffefd3,.012)
+ const sets=[[],[],[]],m=new THREE.Matrix4()
+ function add(k,c,x,y,z,w,h,d){sets[k].push([m.clone().makeScale(w,h,d).setPosition(x,y,z),new THREE.Color(c)])}
+ let seed=734
+ function rnd(){seed=seed*16807%2147483647;return seed/2147483647}
+ add(0,0x779757,0,-5.6,0,155,.2,155)
+ for(let j=0;j<72;j++){
+  const a=j*Math.PI/36,r=52+rnd()*14,x=6+Math.cos(a)*r,z=-4+Math.sin(a)*r
+  add(1,0x839c96,x,-6,z,11,8+rnd()*9,10)
+  if(j%3===0)add(1,0xfff7e6,x,18+rnd()*12,z,15,2,7)
+  if(j%3!==0)continue
+  const h=4+rnd()*6,X=x*.63,Z=z*.63
+  add(0,0xb7b9ae,X,h/2-5,Z,5,h,4)
+  for(let y=-3;y<h-5;y+=1.55){
+   add(0,0x557683,X,y,Z,5.02,.78,4.02)
+   for(let l=-2;l<=2;l++)add(0,0xbec7bd,X+l,y,Z,.17,.83,4.04)
+  }
+ }
+ for(let j=0;j<90;j++){
+  const x=j<30?-6-rnd()*7:j<60?-6+rnd()*29:20+rnd()*7,z=j<30?-24+rnd()*37:j<60?-23-rnd()*6:-21+rnd()*36
+  const y=-1+rnd()*3.9
+  add(2,0x654b39,x,(y-5.5)/2,z,.18,5.5+y,.18)
+  for(let k=0;k<9;k++)add(1,[0x3d805d,0x6f9b54,0x31694f,0x508956,0x93af59][k%5],x+rnd()*3-1.5,y+rnd()*2,z+rnd()*3-1.5,1+rnd(),1+rnd(),1.25)
+ }
+ ;[new THREE.BoxGeometry(),new THREE.IcosahedronGeometry(1,1),new THREE.CylinderGeometry(.65,1,1,8)].forEach((g,k)=>{
+ const obj=new THREE.InstancedMesh(g,new THREE.MeshStandardMaterial({roughness:1}),sets[k].length)
+ sets[k].forEach(([mat,c],i)=>{obj.setMatrixAt(i,mat);obj.setColorAt(i,c)});park.add(obj)
+ })
+ return park
+}
+const park=landscape();park.visible=false
+
 function frame(dt){
  if(!hero||busy){renderer.render(scene,camera);return}
- elapsed+=dt
+ park.visible=mode==="walk";elapsed+=dt
  const walk=mode==='walk', saved=camera.position.clone(), rot=camera.quaternion.clone()
  const moving=walk&&Math.hypot(saved.x-hero.p.x,saved.z-hero.p.z)>.001
  if(walk){
   if(moving)hero.body.rotation.y=Math.atan2(saved.x-hero.p.x,saved.z-hero.p.z)
   else hero.body.rotation.y=yaw+Math.PI
-  hero.p.set(saved.x,.15,saved.z)
+  hero.p.set(saved.x,.15+rise(saved.x,saved.z),saved.z)
  }
  else hero.body.rotation.y=.65
  pose(hero,moving?(moveSpeed>1.6?'Run':'Walk'):'Idle',dt)
  near=null;let min=2.35
  for(const a of actors.slice(0,5)){
   const d=a.p.distanceTo(hero.p)
-  if(walk&&d<min){near=a;min=d}
+  if(walk&&saved.z<0&&saved.z>-7.75*factor&&d<min){near=a;min=d}
   if((walk&&d<1.55)||speaker===a){
    a.body.rotation.y=Math.atan2(hero.p.x-a.p.x,hero.p.z-a.p.z);a.greet=Math.max(0,(a.greet||0)-dt)
    pose(a,a.greet>0?'Wave':'Idle',dt);continue
   }
   if((a.time-=dt)<0){a.dir+=Math.random()*3-1.5;a.time=1+Math.random()*3}
   const x=a.p.x+Math.sin(a.dir)*dt*.47,z=a.p.z+Math.cos(a.dir)*dt*.47
-  if(x>.04*factor&&canMove(x,z,.34)&&actors.every(b=>a===b||Math.hypot(x-b.p.x,z-b.p.z)>.76)){
+  if(studentZone(x,z)&&canMove(x,z,.34)&&actors.every(b=>a===b||Math.hypot(x-b.p.x,z-b.p.z)>.76)){
    a.p.set(x,.15,z);a.body.rotation.y=a.dir;pose(a,'Walk',dt)
   }else{a.dir+=1.7+Math.random();pose(a,'Idle',dt)}
  }
@@ -1478,7 +1618,8 @@ function frame(dt){
       colliders.some(b=>b.max.y>1.9&&x>b.min.x-.12&&x<b.max.x+.12&&z>b.min.z-.12&&z<b.max.z+.12))break
    dist=t
   }
-  camera.position.set(saved.x+dist*dx,2.48,saved.z+dist*dz)
+  const crossDoor=(saved.z*(saved.z+dist*dz)<=0)||((saved.z+7.75*factor)*(saved.z+dist*dz+7.75*factor)<=0&&saved.x>7.7*factor)
+  camera.position.set(saved.x+dist*dx,(crossDoor?2.17:2.48)+rise(saved.x,saved.z),saved.z+dist*dz)
   camera.rotation.x=THREE.MathUtils.clamp(pitch-Math.atan2(1.26,dist+.35),-1.52,.5)
  }
  renderer.render(scene,camera)
