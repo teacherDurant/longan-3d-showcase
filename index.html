@@ -294,8 +294,9 @@ button.active {
 
 <div id="toolbar">
     <button id="orbitBtn" class="active">3D 展示</button>
-    <button id="walkBtn">進入教室</button>
-    <button id="roofBtn">顯示天花板</button>
+    <button id="walkBtn" aria-pressed="false">第三人稱</button>
+    <button id="firstBtn" aria-pressed="false">第一人稱</button>
+    <button id="sizeBtn">教室 ×1.5</button><button id="roofBtn">顯示天花板</button>
     <button id="glassBtn">透明玻璃</button>
     <button id="resetBtn">重置視角</button>
     <button id="fullBtn">全螢幕</button>
@@ -309,7 +310,7 @@ button.active {
         <span>學生電腦</span>
     </div>
     <div>
-        <strong>80.58</strong>
+        <strong><b id="area">181.31</b></strong>
         <span>平方公尺</span>
     </div>
     <div>
@@ -318,9 +319,12 @@ button.active {
     </div>
 </div>
 
-<div id="hint">拖曳旋轉・雙指縮放</div>
+<div id="hint">選第一或第三人稱進入教室・V 切換</div>
 
-<div id="crosshair">+</div>
+<div style="position:fixed;bottom:18%;left:50%;transform:translateX(-50%);width:min(92vw,440px);text-align:center;z-index:24;pointer-events:none">
+<div id="chat" hidden style="background:#102440ed;color:white;border-radius:18px;padding:15px;line-height:1.7;margin-bottom:8px;pointer-events:auto"><span id="words"></span> <button id="dismiss">結束</button></div>
+<button hidden style="pointer-events:auto;background:#1257bb" id="say"></button></div>
+<div id="crosshair"></div>
 
 <div id="joystick">
     <div id="stick"></div>
@@ -328,7 +332,7 @@ button.active {
 
 <div id="walkHint">
     手機：左手移動、右手滑動<br>
-    電腦：WASD、拖曳視角
+    電腦：WASD、Shift 跑步、拖曳視角<br>靠近同學按 E 或點對話
 </div>
 
 <div id="loading">
@@ -436,6 +440,7 @@ const cache = {};
 let model = null;
 let bounds = null;
 let mode = "orbit";
+let firstPerson = false;
 let roof = false;
 let transparentGlass = true;
 let glassMaterials = [];
@@ -451,7 +456,7 @@ const keys = {};
 let yaw = 0;
 let pitch = 0;
 
-const playerRadius = 0.19;
+const playerRadius = 0.3;
 
 let eyeHeight = 1.55;
 let moveSpeed = 1.8;
@@ -655,15 +660,15 @@ function prepareCollisions() {
     });
 }
 
-function canMove(x, z) {
+function canMove(x, z, radius = playerRadius) {
 
     if (!bounds) return false;
 
     if (
-        x < bounds.min.x + playerRadius ||
-        x > bounds.max.x - playerRadius ||
-        z < bounds.min.z + playerRadius ||
-        z > bounds.max.z - playerRadius
+        x < bounds.min.x + radius ||
+        x > bounds.max.x - radius ||
+        z < bounds.min.z + radius ||
+        z > bounds.max.z - radius
     ) {
         return false;
     }
@@ -683,7 +688,7 @@ function canMove(x, z) {
 
         if (
             dx * dx + dz * dz <
-            playerRadius * playerRadius
+            radius * radius
         ) {
             return false;
         }
@@ -755,6 +760,8 @@ async function loadModel(full, reset = true) {
         }
 
         model = next;
+        model.scale.set(factor,1,factor);
+        $('area').textContent=(80.58*factor*factor).toFixed(2);
 
         scene.add(model);
 
@@ -763,7 +770,7 @@ async function loadModel(full, reset = true) {
         roof = full;
 
         prepareMaterials();
-        prepareCollisions();
+        prepareCollisions(); await populate();
         createInteriorLights();
 
         $("roofBtn").textContent = roof
@@ -832,7 +839,7 @@ function enterOrbit() {
     controls.enabled = true;
 
     $("orbitBtn").classList.add("active");
-    $("walkBtn").classList.remove("active");
+    updateViews();
 
     $("joystick").style.display = "none";
     $("crosshair").style.display = "none";
@@ -912,7 +919,7 @@ async function enterWalk() {
         await loadModel(true, false);
     }
 
-    const spawn = findSpawn();
+    const spawn = hero.p.clone(); spawn.y=eyeHeight;
 
     if (!spawn) {
 
@@ -933,7 +940,7 @@ async function enterWalk() {
     updateLook();
 
     $("orbitBtn").classList.remove("active");
-    $("walkBtn").classList.add("active");
+    updateViews();
 
     $("crosshair").style.display = "block";
     $("walkHint").style.display = "block";
@@ -1139,6 +1146,8 @@ joystick.addEventListener(
 // ==========================================
 
 function movePlayer(delta) {
+ moveSpeed=keys.ShiftLeft||keys.ShiftRight?2.32:1.12;
+ const free=(x,z)=>canMove(x,z)&&actors.slice(0,5).every(a=>Math.hypot(a.p.x-x,a.p.z-z)>.65);
 
     let forward = joystickY;
     let sideways = joystickX;
@@ -1173,12 +1182,12 @@ function movePlayer(delta) {
 
     // Separate axes to slide along walls.
 
-    if (canMove(x + dx, z)) {
+    if (free(x + dx, z)) {
         camera.position.x += dx;
     }
 
     if (
-        canMove(
+        free(
             camera.position.x,
             z + dz
         )
@@ -1198,14 +1207,24 @@ $("orbitBtn").onclick = () => {
     if (!busy) enterOrbit();
 };
 
-$("walkBtn").onclick = async () => {
-
-    try {
-        await enterWalk();
-    } catch (error) {
-        console.error(error);
+function updateViews(){
+    for(const [id,first] of [["firstBtn",true],["walkBtn",false]]){
+        const active = mode==="walk" && first===firstPerson;
+        $(id).classList.toggle("active",active);
+        $(id).setAttribute("aria-pressed",String(active));
     }
-};
+}
+async function selectView(first){
+    if(busy)return;
+    firstPerson=first;
+    if(mode!=="walk")await enterWalk();
+    updateViews();
+}
+$("walkBtn").onclick=()=>selectView(false);
+$("firstBtn").onclick=()=>selectView(true);
+window.addEventListener("keydown",e=>{
+    if(mode==="walk" && e.code==="KeyV" && !e.repeat && !e.ctrlKey && !e.metaKey)selectView(!firstPerson);
+});
 
 $("roofBtn").onclick = async () => {
 
@@ -1285,6 +1304,136 @@ window.addEventListener("resize", () => {
 // 17. RENDER LOOP
 // ==========================================
 
+const roster=[
+ ['01_Tactical','蔡O臻','黃老師，我在畫戰術外套！你覺得拉鍊要加反光嗎？','我把亮青色留給扣環和口袋，這樣細節比較清楚。'],
+ ['02_Melody','朱O恩','黃老師，你看！我把耳機裡的節拍畫成小音符了。','下一張我想試試看，讓音符跟著拍子換顏色！'],
+ ['03_Indigo','鄭O薇','黃老師，兩片鏡片我用了不同的藍色，有發現嗎？','我把反光放在另一個圖層，這樣就不怕蓋住眼睛了。'],
+ ['04_Caramel','張O綾','黃老師，我想畫放學時的陽光，所以選了暖棕色。','馬尾的影子我還在調，光從左邊來，影子就往右畫！'],
+ ['05_Fox','江O熙','黃老師，我的狐狸尾巴是不是看起來很蓬鬆？','我用細筆刷把尾巴尖端畫成鋸齒狀，看起來更像毛了！'],
+ ['06_Teacher','資科黃老師']
+]
+let factor=1.5, actors=[], hero, near, speaker, elapsed=0
+function tag(title,teacher){
+ const c=document.createElement('canvas'); c.width=640;c.height=144
+ const g=c.getContext('2d')
+ g.fillStyle=teacher?'#005d67':'#122542'
+ g.beginPath();g.roundRect(4,4,632,136,40);g.fill()
+ g.strokeStyle=teacher?'#6affdc':'#92cdff';g.lineWidth=6;g.stroke()
+ g.fillStyle='white';g.font='bold 60px sans-serif';g.textAlign='center';g.fillText(title,320,94)
+ const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace
+ const label=new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true,depthWrite:false,toneMapped:false}))
+ label.scale.set(1.23,.277,1);return label
+}
+async function populate(){
+ if(!actors.length){
+  actors=await Promise.all(roster.map(async ([file,name,...lines],i)=>{
+   const gltf=await loader.loadAsync('./'+file+'.glb?v=rig2')
+   const body=gltf.scene
+   body.updateMatrixWorld(true)
+   const mixer=new THREE.AnimationMixer(body)
+   const actions=Object.fromEntries(gltf.animations.map(clip=>[clip.name,mixer.clipAction(clip)]))
+   const size=new THREE.Box3().setFromObject(body)
+   const h=[1.58,1.28,1.47,1.51,1.44,1.72][i]
+   body.scale.setScalar(h/(size.max.y-size.min.y))
+   body.position.y=-size.min.y*body.scale.y
+   const node=new THREE.Group(),label=tag(i===5?name:'電繪班 · '+name,i===5)
+   label.position.y=h+.21; node.add(body,label)
+   return {mixer,actions,node,body,label,name,lines,index:0,p:node.position,dir:0,time:0}
+  }))
+  hero=actors[5];actors.forEach(a=>scene.add(a.node))
+ }
+ const spots=[]
+ for(let x=.55;x<8.84*factor-.4;x+=.23)
+ for(let z=-.55;z>-7.75*factor+.4;z-=.23)
+ if(canMove(x,z,.39))spots.push(new THREE.Vector3(x,.15,z))
+ const center=new THREE.Vector3(4.4*factor,.15,-3.85*factor)
+ for(const a of [hero,...actors.slice(0,5)]){
+  const score=v=>a===hero?-v.distanceTo(center):a===actors[0]?-v.distanceTo(hero.p.clone().add(new THREE.Vector3(1.45,0,-1.1))):Math.min(...placed.map(t=>t.distanceTo(v)))-.29*v.distanceTo(center)
+  const best=spots.reduce((p,v)=>score(v)>score(p)?v:p)
+  a.p.copy(best);placed.push(best);a.dir=Math.random()*6;a.time=0
+ }
+ placed.length=0
+}
+const placed=[]
+function talk(){
+ if(!near)return
+ speaker=near; near.greet=1.8
+ $('words').textContent=near.name+'　'+near.lines[near.index++%near.lines.length]
+ $('chat').hidden=false
+}
+function closeChat(){speaker=null;$('chat').hidden=true}
+$('say').onclick=talk;$('dismiss').onclick=closeChat
+window.addEventListener('keydown',e=>{
+ if(e.code==='KeyE'&&!e.repeat)talk()
+ if(e.code==='Escape')closeChat()
+})
+$('sizeBtn').onclick=async()=>{
+ if(busy)return
+ enterOrbit()
+ factor=factor===1.5?1.8:factor===1.8?1:1.5
+ $('sizeBtn').textContent='教室 ×'+factor
+ await loadModel(false)
+}
+function pose(a,state,dt){
+ if(a.state!==state){
+  const next=a.actions[state]
+  if(a.state)a.actions[a.state].fadeOut(.15)
+  next.reset().fadeIn(.15).play()
+  a.state=state
+ }
+ const length=[.698,.287,.46,.546,.414,.402][actors.indexOf(a)]*a.body.scale.x
+ const speed=a===hero?moveSpeed:.47
+ a.actions.Walk.timeScale=speed/(length*1.28)
+ a.actions.Run.timeScale=speed*.64/(length*1.84)
+ a.mixer.update(dt)
+}
+function frame(dt){
+ if(!hero||busy){renderer.render(scene,camera);return}
+ elapsed+=dt
+ const walk=mode==='walk', saved=camera.position.clone(), rot=camera.quaternion.clone()
+ const moving=walk&&Math.hypot(saved.x-hero.p.x,saved.z-hero.p.z)>.001
+ if(walk){
+  if(moving)hero.body.rotation.y=Math.atan2(saved.x-hero.p.x,saved.z-hero.p.z)
+  else hero.body.rotation.y=yaw+Math.PI
+  hero.p.set(saved.x,.15,saved.z)
+ }
+ else hero.body.rotation.y=.65
+ pose(hero,moving?(moveSpeed>1.6?'Run':'Walk'):'Idle',dt)
+ near=null;let min=2.35
+ for(const a of actors.slice(0,5)){
+  const d=a.p.distanceTo(hero.p)
+  if(walk&&d<min){near=a;min=d}
+  if((walk&&d<1.55)||speaker===a){
+   a.body.rotation.y=Math.atan2(hero.p.x-a.p.x,hero.p.z-a.p.z);a.greet=Math.max(0,(a.greet||0)-dt)
+   pose(a,a.greet>0?'Wave':'Idle',dt);continue
+  }
+  if((a.time-=dt)<0){a.dir+=Math.random()*3-1.5;a.time=1+Math.random()*3}
+  const x=a.p.x+Math.sin(a.dir)*dt*.47,z=a.p.z+Math.cos(a.dir)*dt*.47
+  if(canMove(x,z,.34)&&actors.every(b=>a===b||Math.hypot(x-b.p.x,z-b.p.z)>.76)){
+   a.p.set(x,.15,z);a.body.rotation.y=a.dir;pose(a,'Walk',dt)
+  }else{a.dir+=1.7+Math.random();pose(a,'Idle',dt)}
+ }
+ if(near!==speaker)closeChat()
+ $('say').hidden=!near
+ if(near)$('say').textContent=(speaker?'再聊一句':'與 '+near.name+' 對話')+' [E]'
+ hero.node.visible=!walk||!firstPerson
+ if(walk&&!firstPerson){
+  const dx=Math.sin(yaw),dz=Math.cos(yaw)
+  let dist=0
+  for(let i=1;i<=50;i++){
+   const t=i*.05,x=saved.x+t*dx,z=saved.z+t*dz
+   if(x<bounds.min.x+.1||x>bounds.max.x-.1||z<bounds.min.z+.1||z>bounds.max.z-.1||
+      colliders.some(b=>b.max.y>1.9&&x>b.min.x-.12&&x<b.max.x+.12&&z>b.min.z-.12&&z<b.max.z+.12))break
+   dist=t
+  }
+  camera.position.set(saved.x+dist*dx,2.48,saved.z+dist*dz)
+  camera.rotation.x=THREE.MathUtils.clamp(pitch-Math.atan2(1.26,dist+.35),-1.52,.5)
+ }
+ renderer.render(scene,camera)
+ camera.position.copy(saved);camera.quaternion.copy(rot)
+}
+
+
 function animate() {
 
     requestAnimationFrame(animate);
@@ -1303,7 +1452,7 @@ function animate() {
         controls.update();
     }
 
-    renderer.render(scene,camera);
+    frame(delta);
 }
 
 // ==========================================
@@ -1319,3 +1468,4 @@ loadModel(false)
 
 </body>
 </html>
+
